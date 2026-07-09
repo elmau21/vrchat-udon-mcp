@@ -14,7 +14,11 @@ export class ScriptGeneratorService {
     _sdkVersion?: string,
   ): string {
     const className = name ?? this.defaultClassName(type);
-    const template = this.templateRepo.getById(type) ?? this.templateRepo.search(type)[0];
+    const template =
+      this.templateRepo.getById(type) ??
+      this.templateRepo.getById(type.replace(/_/g, '')) ??
+      this.templateRepo.search(type)[0] ??
+      this.templateRepo.search(type.replace(/_/g, ' '))[0];
 
     if (template) {
       let code = template.code.replace(/class\s+\w+\s*:/, `class ${className} :`);

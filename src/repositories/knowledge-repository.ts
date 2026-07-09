@@ -146,7 +146,11 @@ export class TemplateRepository {
   private parseTemplate(filePath: string, fileName: string): TemplateInfo {
     const code = readFileSync(filePath, 'utf-8');
     const name = basename(fileName, '.cs');
-    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const id = name
+      .replace(/([a-z])([A-Z])/g, '$1-$2')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
     const descMatch = code.match(/\/\*\*\s*\n\s*\*\s*(.+?)\n/);
     const description = descMatch?.[1] ?? `UdonSharp template: ${name}`;
     const category = this.inferCategory(name);
