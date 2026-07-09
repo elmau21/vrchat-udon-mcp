@@ -4,52 +4,99 @@ export type SdkVersion = string;
 /** Severity levels for validation issues */
 export type Severity = 'error' | 'warning' | 'info' | 'suggestion';
 
-/** Sync mode types in VRChat */
-export type SyncMode = 'None' | 'Continuous' | 'Manual' | 'OnChange';
+/** Document types inferred from repository structure */
+export type DocumentType =
+  | 'skill'
+  | 'cheatsheet'
+  | 'rule'
+  | 'reference'
+  | 'template'
+  | 'hook'
+  | 'asset'
+  | 'readme'
+  | 'other';
 
-/** Script generation types */
-export type ScriptType =
-  | 'door'
-  | 'pickup'
-  | 'elevator'
-  | 'respawn'
-  | 'object_pool'
-  | 'persistence'
-  | 'leaderboard'
-  | 'interactable'
-  | 'ui'
-  | 'player_tracking'
-  | 'vehicle'
-  | 'inventory'
-  | 'quest'
-  | 'puzzle'
-  | 'custom';
+/** Heading hierarchy node */
+export interface HeadingNode {
+  level: number;
+  text: string;
+  line: number;
+  anchor: string;
+}
 
-/** Knowledge document chunk */
-export interface KnowledgeChunk {
-  id: string;
-  title: string;
+/** Document section with hierarchy */
+export interface DocumentSection {
+  heading: string;
+  level: number;
   content: string;
   headings: string[];
-  filePath: string;
-  category: string;
+  lineStart: number;
+  lineEnd: number;
+}
+
+/** Extracted code block */
+export interface CodeBlock {
+  language: string;
+  code: string;
+  lineStart: number;
+}
+
+/** Parsed markdown table */
+export interface MarkdownTable {
+  headers: string[];
+  rows: string[][];
+  lineStart: number;
+}
+
+/** Indexed repository document */
+export interface IndexedDocument {
+  id: string;
+  title: string;
+  path: string;
+  headings: HeadingNode[];
+  sections: DocumentSection[];
   sdkVersion?: string;
+  sdkVersions: string[];
+  keywords: string[];
   tags: string[];
-  isExample: boolean;
+  examples: CodeBlock[];
+  relatedTopics: string[];
+  codeBlocks: CodeBlock[];
+  language: string;
+  weight: number;
+  fileType: DocumentType;
+  content: string;
   metadata: Record<string, string>;
+  tables: MarkdownTable[];
+  lineCount: number;
+  skillId?: string;
 }
 
 /** Search result with ranking score */
 export interface SearchResult {
   id: string;
   title: string;
-  content: string;
+  path: string;
+  excerpt: string;
   score: number;
-  filePath: string;
-  category: string;
   headings: string[];
+  fileType: DocumentType;
   sdkVersion?: string;
-  snippet: string;
+  lineStart?: number;
+  section?: string;
+}
+
+/** Validation rule loaded from repository */
+export interface ValidationRule {
+  id: string;
+  name: string;
+  pattern: RegExp;
+  severity: Severity;
+  message: string;
+  suggestion?: string;
+  sourcePath: string;
+  sourceLine: number;
+  category: string;
 }
 
 /** Validation issue */
@@ -59,8 +106,11 @@ export interface ValidationIssue {
   line?: number;
   column?: number;
   rule: string;
+  ruleId: string;
   suggestion?: string;
   code?: string;
+  sourcePath: string;
+  sourceLine: number;
 }
 
 /** Validation result */
@@ -74,14 +124,28 @@ export interface ValidationResult {
   };
 }
 
-/** Sync recommendation */
-export interface SyncRecommendation {
-  variable: string;
-  currentMode?: SyncMode;
-  recommendedMode: SyncMode;
-  reasoning: string;
-  bandwidthEstimate: string;
-  priority: 'high' | 'medium' | 'low';
+/** Skill metadata */
+export interface SkillInfo {
+  id: string;
+  name: string;
+  description: string;
+  path: string;
+  version?: string;
+  tags: string[];
+  rules: string[];
+  references: string[];
+  templates: string[];
+  cheatsheet?: string;
+}
+
+/** Rule metadata */
+export interface RuleInfo {
+  id: string;
+  name: string;
+  path: string;
+  purpose: string;
+  skillId?: string;
+  relatedRules: string[];
 }
 
 /** Template metadata */
@@ -89,152 +153,74 @@ export interface TemplateInfo {
   id: string;
   name: string;
   description: string;
-  category: string;
-  tags: string[];
-  filePath: string;
-  code: string;
-  sdkVersion: string;
-}
-
-/** Project analysis result */
-export interface ProjectAnalysis {
-  projectPath: string;
-  unityVersion?: string;
-  vrcSdkVersion?: string;
-  udonSharpVersion?: string;
-  packages: PackageInfo[];
-  udonBehaviours: UdonBehaviourInfo[];
-  recommendations: ProjectRecommendation[];
-}
-
-export interface PackageInfo {
-  name: string;
-  version: string;
-}
-
-export interface UdonBehaviourInfo {
-  name: string;
   path: string;
-  syncedVariables: SyncedVariableInfo[];
+  skillId?: string;
+  language: string;
+  tags: string[];
+  code: string;
 }
 
-export interface SyncedVariableInfo {
-  name: string;
-  type: string;
-  syncMode?: SyncMode;
+/** SDK version entry from documentation */
+export interface SdkVersionEntry {
+  version: string;
+  features: string;
+  sourcePath: string;
+  sourceLine: number;
 }
 
-export interface ProjectRecommendation {
-  category: string;
-  priority: 'high' | 'medium' | 'low';
-  message: string;
-  action?: string;
-}
-
-/** SDK feature info */
-export interface SdkFeature {
-  name: string;
-  category: string;
-  description: string;
+/** Topic explanation with citations */
+export interface TopicExplanation {
+  topic: string;
   sdkVersion: string;
-  status: 'stable' | 'beta' | 'deprecated' | 'removed';
-  migrationNotes?: string;
+  sections: Array<{
+    heading: string;
+    content: string;
+    citation: Citation;
+  }>;
+  relatedTopics: string[];
+  sources: Citation[];
 }
 
-/** Network architecture output */
-export interface NetworkArchitecture {
-  diagram: string;
-  ownership: OwnershipInfo[];
-  eventFlow: EventFlowInfo[];
-  persistence: PersistenceInfo[];
-  recommendations: string[];
+/** Source citation */
+export interface Citation {
+  path: string;
+  heading?: string;
+  lineStart: number;
+  lineEnd?: number;
 }
 
-export interface OwnershipInfo {
-  object: string;
-  owner: string;
-  transferMode: string;
-  notes: string;
-}
-
-export interface EventFlowInfo {
-  event: string;
-  source: string;
-  targets: string[];
-  networked: boolean;
-  reliability: string;
-}
-
-export interface PersistenceInfo {
-  key: string;
-  storage: string;
-  scope: string;
-  notes: string;
-}
-
-/** Sync optimization suggestion */
-export interface SyncOptimization {
-  variable: string;
-  currentType: string;
-  suggestedType?: string;
-  packingSuggestion?: string;
-  estimatedSavings: string;
-  reasoning: string;
+/** Repository configuration */
+export interface RepositoryConfig {
+  url: string;
+  path: string;
+  branch: string;
 }
 
 /** Application configuration */
 export interface AppConfig {
+  repository: RepositoryConfig;
   sdkVersion: SdkVersion;
   language: string;
-  knowledgePaths: string[];
-  templatePaths: string[];
+  watch: boolean;
   indexPath: string;
   search: {
     fuzzy: number;
     headingWeight: number;
+    titleWeight: number;
     exampleWeight: number;
+    ruleWeight: number;
+    skillWeight: number;
+    cheatsheetWeight: number;
     maxResults: number;
   };
 }
 
-/** Resource descriptor for MCP */
-export interface ResourceDescriptor {
-  uri: string;
-  name: string;
-  description: string;
-  mimeType: string;
-}
-
-/** Prompt template */
-export interface PromptTemplate {
-  id: string;
-  name: string;
-  description: string;
-  content: string;
-  variables: string[];
-}
-
-/** Fix result */
-export interface FixResult {
-  original: string;
-  fixed: string;
-  changes: FixChange[];
-}
-
-export interface FixChange {
-  description: string;
-  line?: number;
-  before: string;
-  after: string;
-}
-
-/** Topic explanation */
-export interface TopicExplanation {
-  topic: string;
-  sdkVersion: string;
-  explanation: string;
-  examples: string[];
-  caveats: string[];
-  relatedTopics: string[];
-  sources: string[];
+/** Persisted index snapshot */
+export interface IndexSnapshot {
+  version: number;
+  builtAt: string;
+  repositoryPath: string;
+  documentCount: number;
+  documents: IndexedDocument[];
+  rules: Array<Omit<ValidationRule, 'pattern'> & { pattern: string }>;
 }

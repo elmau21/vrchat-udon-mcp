@@ -1,7 +1,10 @@
-export { SearchService, RankingService } from './search-service.js';
-export { FixService, SyncRecommendationService, SyncOptimizationService } from './fix-sync-service.js';
-export { ScriptGeneratorService } from './generator-service.js';
-export { ProjectAnalyzerService } from './project-analyzer.js';
-export { SdkFeaturesService } from './sdk-features-service.js';
-export { ExplanationService, NetworkArchitectureService } from './explanation-network-service.js';
 export { ServiceContainer, getContainer, resetContainer } from './container.js';
+export { SearchEngine, RankingService } from './search-engine.js';
+export { RepositorySync } from './repository-sync.js';
+export { FileWatcher } from './file-watcher.js';
+export { SkillService } from './skill-service.js';
+export { RuleService } from './rule-service.js';
+export { TemplateService } from './template-service.js';
+export { DocumentationService } from './documentation-service.js';
+export { ValidationService } from './validation-service.js';
+export { SdkService } from './sdk-service.js';

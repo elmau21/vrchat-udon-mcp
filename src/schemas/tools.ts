@@ -1,9 +1,8 @@
 import { z } from 'zod';
 
-export const SearchDocsSchema = z.object({
+export const SearchDocumentationSchema = z.object({
   query: z.string().min(1).describe('Search query for documentation'),
   sdkVersion: z.string().optional().describe('Filter by SDK version'),
-  category: z.string().optional().describe('Filter by category'),
   limit: z.number().int().min(1).max(50).optional().default(10),
 });
 
@@ -13,89 +12,91 @@ export const ExplainTopicSchema = z.object({
   depth: z.enum(['brief', 'detailed', 'expert']).optional().default('detailed'),
 });
 
-export const SearchExamplesSchema = z.object({
-  query: z.string().min(1).describe('Search query for examples'),
-  category: z.string().optional(),
+export const ListSkillsSchema = z.object({});
+
+export const ReadSkillSchema = z.object({
+  skillId: z.string().min(1).describe('Skill identifier (e.g. unity-vrc-udon-sharp)'),
+});
+
+export const ListRulesSchema = z.object({
+  skillId: z.string().optional().describe('Filter rules by skill'),
+});
+
+export const ReadRuleSchema = z.object({
+  ruleId: z.string().min(1).describe('Rule identifier or filename'),
+});
+
+export const SearchReferenceSchema = z.object({
+  query: z.string().min(1).describe('Search query for references'),
+  skillId: z.string().optional(),
   limit: z.number().int().min(1).max(50).optional().default(10),
 });
 
-export const ValidateUdonSchema = z.object({
+export const ListTemplatesSchema = z.object({
+  skillId: z.string().optional().describe('Filter templates by skill'),
+});
+
+export const GetTemplateSchema = z.object({
+  templateId: z.string().min(1).describe('Template identifier or filename'),
+});
+
+export const ValidateCodeSchema = z.object({
   code: z.string().min(1).describe('UdonSharp C# code to validate'),
   sdkVersion: z.string().optional(),
 });
 
-export const FixUdonSchema = z.object({
-  code: z.string().min(1).describe('UdonSharp C# code to fix'),
+export const ExplainValidationSchema = z.object({
+  ruleId: z.string().min(1).describe('Validation rule ID from validate_code'),
+});
+
+export const SdkMatrixSchema = z.object({});
+
+export const SearchSdkFeatureSchema = z.object({
+  query: z.string().min(1).describe('SDK feature to search (e.g. NetworkCallable, PlayerData)'),
   sdkVersion: z.string().optional(),
-  issues: z.array(z.string()).optional().describe('Specific issues to fix'),
-});
-
-export const RecommendSyncSchema = z.object({
-  code: z.string().min(1).describe('UdonSharp code with synced variables'),
-  context: z.string().optional().describe('Usage context description'),
-});
-
-export const GenerateScriptSchema = z.object({
-  type: z
-    .enum([
-      'door',
-      'pickup',
-      'elevator',
-      'respawn',
-      'object_pool',
-      'persistence',
-      'leaderboard',
-      'interactable',
-      'ui',
-      'player_tracking',
-      'vehicle',
-      'inventory',
-      'quest',
-      'puzzle',
-      'custom',
-    ])
-    .describe('Script type to generate'),
-  name: z.string().optional().describe('Behaviour class name'),
-  requirements: z.string().optional().describe('Additional requirements'),
-  sdkVersion: z.string().optional(),
-});
-
-export const AnalyzeProjectSchema = z.object({
-  projectPath: z.string().min(1).describe('Path to Unity project root'),
-});
-
-export const SdkFeaturesSchema = z.object({
-  sdkVersion: z.string().optional(),
-  category: z.string().optional(),
-  includeDeprecated: z.boolean().optional().default(true),
-});
-
-export const SearchTemplateSchema = z.object({
-  query: z.string().min(1).describe('Template search query'),
-  category: z.string().optional(),
   limit: z.number().int().min(1).max(50).optional().default(10),
 });
 
-export const OptimizeSyncSchema = z.object({
-  code: z.string().min(1).describe('Code with synced variables'),
-  playerCount: z.number().int().min(1).max(80).optional().default(16),
+export const SearchConstraintsSchema = z.object({
+  query: z.string().min(1).describe('Constraint to search (e.g. List<T>, Coroutine)'),
+  limit: z.number().int().min(1).max(50).optional().default(10),
 });
 
-export const GenerateNetworkArchitectureSchema = z.object({
-  description: z.string().min(1).describe('Description of the world/system'),
-  code: z.string().optional().describe('Optional UdonSharp code for analysis'),
-  playerCount: z.number().int().min(1).max(80).optional().default(16),
+export const SearchNetworkingSchema = z.object({
+  query: z.string().min(1).describe('Networking topic to search'),
+  limit: z.number().int().min(1).max(50).optional().default(10),
 });
 
-export type SearchDocsInput = z.infer<typeof SearchDocsSchema>;
+export const SearchExamplesSchema = z.object({
+  query: z.string().min(1).describe('Search query for code examples'),
+  limit: z.number().int().min(1).max(50).optional().default(10),
+});
+
+export const SearchBestPracticeSchema = z.object({
+  query: z.string().min(1).describe('Best practice topic to search'),
+  limit: z.number().int().min(1).max(50).optional().default(10),
+});
+
+export const SearchAntipatternSchema = z.object({
+  query: z.string().min(1).describe('Anti-pattern to search'),
+  limit: z.number().int().min(1).max(50).optional().default(10),
+});
+
+export type SearchDocumentationInput = z.infer<typeof SearchDocumentationSchema>;
 export type ExplainTopicInput = z.infer<typeof ExplainTopicSchema>;
+export type ListSkillsInput = z.infer<typeof ListSkillsSchema>;
+export type ReadSkillInput = z.infer<typeof ReadSkillSchema>;
+export type ListRulesInput = z.infer<typeof ListRulesSchema>;
+export type ReadRuleInput = z.infer<typeof ReadRuleSchema>;
+export type SearchReferenceInput = z.infer<typeof SearchReferenceSchema>;
+export type ListTemplatesInput = z.infer<typeof ListTemplatesSchema>;
+export type GetTemplateInput = z.infer<typeof GetTemplateSchema>;
+export type ValidateCodeInput = z.infer<typeof ValidateCodeSchema>;
+export type ExplainValidationInput = z.infer<typeof ExplainValidationSchema>;
+export type SdkMatrixInput = z.infer<typeof SdkMatrixSchema>;
+export type SearchSdkFeatureInput = z.infer<typeof SearchSdkFeatureSchema>;
+export type SearchConstraintsInput = z.infer<typeof SearchConstraintsSchema>;
+export type SearchNetworkingInput = z.infer<typeof SearchNetworkingSchema>;
 export type SearchExamplesInput = z.infer<typeof SearchExamplesSchema>;
-export type ValidateUdonInput = z.infer<typeof ValidateUdonSchema>;
-export type FixUdonInput = z.infer<typeof FixUdonSchema>;
-export type RecommendSyncInput = z.infer<typeof RecommendSyncSchema>;
-export type GenerateScriptInput = z.infer<typeof GenerateScriptSchema>;
-export type AnalyzeProjectInput = z.infer<typeof AnalyzeProjectSchema>;
-export type SdkFeaturesInput = z.infer<typeof SdkFeaturesSchema>;
-export type SearchTemplateInput = z.infer<typeof SearchTemplateSchema>;
-export type OptimizeSyncInput = z.infer<typeof OptimizeSyncSchema>;
-export type GenerateNetworkArchitectureInput = z.infer<typeof GenerateNetworkArchitectureSchema>;
+export type SearchBestPracticeInput = z.infer<typeof SearchBestPracticeSchema>;
+export type SearchAntipatternInput = z.infer<typeof SearchAntipatternSchema>;

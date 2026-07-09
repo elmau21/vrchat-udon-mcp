@@ -1,13 +1,13 @@
 /**
- * Rebuilds search indexes from knowledge base and docs.
+ * Rebuilds search indexes from agent-skills-vrc-udon repository.
  * Run: pnpm build-index
  */
 import { mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../src/config/loader.js';
-import { KnowledgeRepository } from '../src/repositories/knowledge-repository.js';
-import { SearchService } from '../src/services/search-service.js';
+import { DocsRepository } from '../src/repositories/docs-repository.js';
+import { SearchEngine } from '../src/services/search-engine.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -15,18 +15,19 @@ async function main(): Promise<void> {
   const config = loadConfig(join(__dirname, '../config.json'));
   mkdirSync(config.indexPath, { recursive: true });
 
-  const repo = new KnowledgeRepository(config.knowledgePaths);
-  repo.reload();
-  const chunks = repo.getAll();
+  const repo = new DocsRepository(config.repository.path, config.indexPath);
+  const documents = repo.rebuild();
+  const chunks = repo.getSearchChunks();
 
-  repo.saveIndex(config.indexPath);
-
-  const search = new SearchService(config.search);
+  const search = new SearchEngine(config.search);
   search.buildIndex(chunks);
 
-  console.log(`✓ Indexed ${chunks.length} knowledge chunks`);
+  const fileTypes = [...new Set(documents.map((d) => d.fileType))];
+  console.log(`✓ Indexed ${documents.length} documents (${chunks.length} search chunks)`);
   console.log(`✓ Index saved to ${config.indexPath}`);
-  console.log('Categories:', [...new Set(chunks.map((c) => c.category))].join(', '));
+  console.log(`✓ Repository: ${config.repository.path}`);
+  console.log('File types:', fileTypes.join(', '));
+  console.log(`✓ Validation rules: ${repo.getRules().length}`);
 }
 
 main().catch(console.error);

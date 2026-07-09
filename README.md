@@ -1,22 +1,25 @@
 # VRChat Udon MCP
 
-Servidor [Model Context Protocol (MCP)](https://modelcontextprotocol.io) para desarrollo de mundos VRChat con **UdonSharp**. Proporciona documentación, validación de código, generación de scripts, análisis de networking y plantillas reutilizables directamente en tu IDE con IA.
+Servidor [Model Context Protocol (MCP)](https://modelcontextprotocol.io) que expone el repositorio [agent-skills-vrc-udon](https://github.com/niaka3dayo/agent-skills-vrc-udon) como interfaz MCP para desarrollo UdonSharp en VRChat.
+
+**El repositorio `agent-skills-vrc-udon` es la única fuente de verdad.** Este MCP no contiene documentación hardcodeada: indexa, busca y valida dinámicamente todo el contenido del repositorio.
 
 ## Características
 
-- **12 herramientas MCP** completamente funcionales
-- **8 recursos MCP** (documentación, plantillas, guías, matriz SDK)
-- Base de conocimiento con búsqueda keyword + fuzzy (MiniSearch)
-- Motor de validación C# para UdonSharp (6 validadores)
-- Plantillas UdonSharp listas para usar (puerta, pickup, elevador, etc.)
-- Arquitectura limpia: Repository Pattern, DI, servicios modulares
-- TypeScript estricto, ESLint, Prettier, Vitest
+- **18 herramientas MCP** impulsadas por el repositorio
+- **Recursos MCP** dinámicos (skills, rules, cheatsheets, templates, SDK matrix)
+- Indexación recursiva de `skills/`, `rules/`, `references/`, `templates/`, `hooks/`, `assets/`
+- Búsqueda MiniSearch con ranking: heading > título > cuerpo
+- Validación de código desde reglas del repositorio (tablas + hooks)
+- File watcher con reconstrucción automática del índice
+- Sincronización git del repositorio remoto
+- TypeScript estricto, Vitest, ESLint, Prettier
 
 ## Requisitos
 
-- **Node.js** 22 o superior
+- **Node.js** 22+
 - **pnpm** 9+
-- Unity con VRChat SDK 3 + UdonSharp (para usar los scripts generados)
+- **git** (para sincronizar documentación)
 
 ## Instalación
 
@@ -24,100 +27,34 @@ Servidor [Model Context Protocol (MCP)](https://modelcontextprotocol.io) para de
 git clone https://github.com/MauDevVR/vrchat-udon-mcp.git
 cd vrchat-udon-mcp
 pnpm install
+pnpm update-docs    # Clona/actualiza agent-skills-vrc-udon
+pnpm build-index    # Construye el índice de búsqueda
 pnpm build
-pnpm build-index
 ```
 
-## Uso
+## Configuración
 
-### Iniciar el servidor
-
-```bash
-pnpm start
-```
-
-### Modo desarrollo
-
-```bash
-pnpm dev
-```
-
-### Scripts disponibles
-
-| Script | Descripción |
-|--------|-------------|
-| `pnpm build` | Compila TypeScript a `dist/` |
-| `pnpm start` | Inicia el servidor MCP |
-| `pnpm dev` | Modo watch para desarrollo |
-| `pnpm test` | Ejecuta tests unitarios |
-| `pnpm lint` | Verifica código con ESLint |
-| `pnpm format` | Formatea con Prettier |
-| `pnpm update-docs` | Descarga documentación externa |
-| `pnpm build-index` | Reconstruye índices de búsqueda |
-
-## Configuración en Cursor
-
-Añade esto a tu configuración MCP de Cursor (`.cursor/mcp.json` o Settings → MCP):
+Edita `config.json`:
 
 ```json
 {
-  "mcpServers": {
-    "vrchat-udon": {
-      "command": "node",
-      "args": ["C:/ruta/completa/a/vrchat-udon-mcp/dist/index.js"]
-    }
-  }
-}
-```
-
-> Reemplaza la ruta con la ubicación real del proyecto después de `pnpm build`.
-
-## Configuración en Claude Desktop
-
-Edita `%APPDATA%\Claude\claude_desktop_config.json` (Windows) o `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
-
-```json
-{
-  "mcpServers": {
-    "vrchat-udon": {
-      "command": "node",
-      "args": ["C:/ruta/completa/a/vrchat-udon-mcp/dist/index.js"]
-    }
-  }
-}
-```
-
-## Configuración en VS Code
-
-Con la extensión MCP compatible, añade al `settings.json`:
-
-```json
-{
-  "mcp.servers": {
-    "vrchat-udon": {
-      "command": "node",
-      "args": ["./dist/index.js"],
-      "cwd": "C:/ruta/completa/a/vrchat-udon-mcp"
-    }
-  }
-}
-```
-
-## Configuración del proyecto
-
-Edita `config.json` en la raíz:
-
-```json
-{
-  "sdkVersion": "3.7.0",
+  "repository": {
+    "url": "https://github.com/niaka3dayo/agent-skills-vrc-udon",
+    "path": "./agent-skills-vrc-udon",
+    "branch": "main"
+  },
+  "sdkVersion": "3.10.4",
   "language": "es",
-  "knowledgePaths": ["./src/knowledge", "./docs"],
-  "templatePaths": ["./src/templates"],
+  "watch": true,
   "indexPath": "./data/indexes",
   "search": {
     "fuzzy": 0.2,
-    "headingWeight": 2.0,
+    "headingWeight": 3.0,
+    "titleWeight": 2.5,
     "exampleWeight": 1.5,
+    "ruleWeight": 2.0,
+    "skillWeight": 2.5,
+    "cheatsheetWeight": 2.5,
     "maxResults": 20
   }
 }
@@ -125,135 +62,137 @@ Edita `config.json` en la raíz:
 
 | Campo | Descripción |
 |-------|-------------|
-| `sdkVersion` | Versión SDK VRChat objetivo |
-| `language` | Idioma de respuestas (`es` / `en`) |
-| `knowledgePaths` | Rutas a documentación markdown |
-| `templatePaths` | Rutas a plantillas `.cs` |
-| `indexPath` | Directorio de índices cacheados |
-| `search.fuzzy` | Tolerancia fuzzy (0-1) |
-| `search.headingWeight` | Peso de coincidencias en títulos |
-| `search.exampleWeight` | Peso de ejemplos de código |
+| `repository.url` | URL del repositorio fuente |
+| `repository.path` | Ruta local del repositorio clonado |
+| `repository.branch` | Rama a sincronizar |
+| `sdkVersion` | Versión SDK por defecto para filtros |
+| `watch` | Reconstruir índice al detectar cambios en el repo |
+| `indexPath` | Carpeta del índice persistido |
+
+También puedes usar la variable de entorno `UDON_MCP_CONFIG` para apuntar a otro archivo de configuración.
+
+## Sincronización del repositorio
+
+```bash
+# Clonar o actualizar agent-skills-vrc-udon y reconstruir índice
+pnpm update-docs
+
+# Solo reconstruir índice (sin git pull)
+pnpm build-index
+```
+
+El repositorio se clona en `./agent-skills-vrc-udon` (configurable). Los archivos nuevos se indexan automáticamente sin cambios de código.
+
+## Uso
+
+```bash
+pnpm start      # Inicia el servidor MCP (stdio)
+pnpm dev        # Modo desarrollo con recarga
+pnpm test       # Ejecuta tests Vitest
+```
+
+## Integración con IDEs
+
+### Cursor
+
+En **Cursor Settings → MCP**, añade:
+
+```json
+{
+  "mcpServers": {
+    "vrchat-udon": {
+      "command": "node",
+      "args": ["C:/ruta/a/vrchat-udon-mcp/dist/index.js"],
+      "env": {}
+    }
+  }
+}
+```
+
+Asegúrate de haber ejecutado `pnpm update-docs`, `pnpm build-index` y `pnpm build` antes.
+
+### Claude Desktop
+
+En `%APPDATA%\Claude\claude_desktop_config.json` (Windows) o `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
+
+```json
+{
+  "mcpServers": {
+    "vrchat-udon": {
+      "command": "node",
+      "args": ["/ruta/a/vrchat-udon-mcp/dist/index.js"]
+    }
+  }
+}
+```
+
+### ChatGPT Desktop
+
+Configura un servidor MCP stdio similar apuntando a `dist/index.js`.
 
 ## Herramientas MCP
 
 | Herramienta | Descripción |
 |-------------|-------------|
-| `search_docs` | Búsqueda keyword/fuzzy en documentación |
-| `explain_topic` | Explicación detallada con ejemplos y advertencias |
-| `search_examples` | Buscar ejemplos y patrones de código |
-| `validate_udon` | Validar código C# (APIs, networking, rendimiento) |
-| `fix_udon` | Corregir automáticamente código inválido |
-| `recommend_sync` | Recomendar modos de sincronización |
-| `generate_script` | Generar scripts UdonSharp por tipo |
-| `analyze_project` | Analizar proyecto Unity/VRChat |
-| `sdk_features` | APIs, cambios breaking, migraciones por versión |
-| `search_template` | Buscar plantillas reutilizables |
-| `optimize_sync` | Optimizar variables sincronizadas |
-| `generate_network_architecture` | Diagrama de networking y flujo de eventos |
+| `search_documentation` | Búsqueda keyword/fuzzy en toda la documentación |
+| `explain_topic` | Explicación con citas (path, heading, líneas) |
+| `list_skills` | Descubre skills automáticamente |
+| `read_skill` | Lee SKILL.md con metadata, rules, references, templates |
+| `list_rules` | Lista reglas UdonSharp |
+| `read_rule` | Lee regla con constraints y ejemplos |
+| `search_reference` | Busca en references/ |
+| `list_templates` | Lista plantillas .cs |
+| `get_template` | Obtiene plantilla con código completo |
+| `validate_code` | Valida código con reglas del repositorio |
+| `explain_validation` | Explica fallo citando la regla fuente |
+| `sdk_matrix` | Matriz de versiones SDK desde templates/AGENTS.md |
+| `search_sdk_feature` | Busca features (NetworkCallable, PlayerData, etc.) |
+| `search_constraints` | Busca restricciones (List, Coroutine, etc.) |
+| `search_networking` | Busca temas de networking y sync |
+| `search_examples` | Busca ejemplos de código |
+| `search_best_practice` | Busca patrones recomendados |
+| `search_antipattern` | Busca anti-patrones |
 
 ## Recursos MCP
 
-| URI | Contenido |
-|-----|-----------|
-| `udon://docs/overview` | Documentación general |
-| `udon://templates/index` | Índice de plantillas |
-| `udon://rules/constraints` | Restricciones UdonSharp |
-| `udon://sdk/matrix` | Matriz de versiones SDK |
-| `udon://guides/networking` | Guía de networking |
-| `udon://guides/constraints` | Guía de restricciones |
-| `udon://guides/best-practices` | Mejores prácticas |
-| `udon://guides/anti-patterns` | Anti-patrones |
-| `udon://prompts/index` | Prompts reutilizables |
+- `udon://skills/{id}` — SKILL.md de cada skill
+- `udon://rules/{id}` — Archivos de reglas
+- `udon://sdk/matrix` — Matriz de versiones SDK
+- `udon://templates/index` — Índice de plantillas
+- `udon://cheatsheet/{id}` — CHEATSHEET.md por skill
 
-## Ejemplos de uso
-
-### Validar código UdonSharp
-
-Pide a tu asistente IA:
-
-> "Usa validate_udon para revisar este script de puerta"
-
-### Generar un script
-
-> "Genera un script de elevador con generate_script tipo elevator"
-
-### Analizar networking
-
-> "Usa generate_network_architecture para describir mi sistema de inventario multiplayer"
-
-### Buscar documentación
-
-> "Busca en search_docs información sobre FieldChangeCallback"
-
-## Solución de problemas
-
-### El servidor no inicia
-
-1. Verifica Node.js 22+: `node --version`
-2. Recompila: `pnpm build`
-3. Revisa que `dist/index.js` exista
-
-### Búsqueda sin resultados
-
-```bash
-pnpm build-index
-```
-
-### Error de permisos en Windows
-
-Usa rutas absolutas en la configuración MCP y evita espacios en la ruta si es posible.
-
-### El asistente no ve las herramientas
-
-- Reinicia Cursor/Claude después de cambiar la config MCP
-- Verifica que el servidor arranque sin errores: `pnpm start` (debe quedarse esperando en stdio)
-
-## Estructura del proyecto
+## Arquitectura
 
 ```
-vrchat-udon-mcp/
-├── src/
-│   ├── server.ts          # Servidor MCP
-│   ├── index.ts           # Punto de entrada
-│   ├── config/            # Carga de configuración
-│   ├── tools/             # Handlers de herramientas MCP
-│   ├── services/          # Lógica de negocio
-│   ├── repositories/      # Acceso a datos
-│   ├── parsers/           # Parser markdown
-│   ├── validators/        # Validadores UdonSharp
-│   ├── prompts/           # Prompts reutilizables
-│   ├── knowledge/         # Base de conocimiento seed
-│   ├── templates/         # Plantillas UdonSharp
-│   ├── sdk/               # Datos de features SDK
-│   ├── utils/             # Utilidades
-│   ├── types/             # Tipos TypeScript
-│   ├── schemas/           # Esquemas Zod
-│   └── tests/             # Tests unitarios
-├── docs/                  # Documentación descargada
-├── scripts/               # Scripts de mantenimiento
-├── config.json            # Configuración
-└── package.json
+agent-skills-vrc-udon/     ← Fuente de verdad (git clone)
+        ↓
+KnowledgeParser            ← Indexa recursivamente todos los archivos
+        ↓
+DocsRepository             ← Persiste índice en data/indexes/
+        ↓
+SearchEngine (MiniSearch)  ← Búsqueda con ranking ponderado
+RuleParser                 ← Reglas desde hooks/ y tablas rules/
+        ↓
+MCP Tools (18)             ← Interfaz para el agente IA
 ```
 
-## Roadmap
+## Scripts
 
-- [ ] Búsqueda vectorial (embeddings) para consultas semánticas
-- [ ] Integración directa con Unity Editor
-- [ ] Validación contra versión exacta del compilador UdonSharp
-- [ ] Más plantillas (vehículos, quests, puzzles avanzados)
-- [ ] Soporte multilingüe completo (EN/ES/JP)
-- [ ] CLI independiente para validación en CI/CD
+| Script | Descripción |
+|--------|-------------|
+| `pnpm build` | Compila TypeScript |
+| `pnpm start` | Inicia servidor MCP |
+| `pnpm test` | Tests Vitest |
+| `pnpm update-docs` | git clone/pull del repositorio fuente |
+| `pnpm build-index` | Reconstruye índice de búsqueda |
+| `pnpm lint` | ESLint |
+| `pnpm format` | Prettier |
 
-## Contribuir
+## Créditos
 
-1. Fork del repositorio
-2. Crea una rama: `git checkout -b feature/mi-mejora`
-3. Commit: `git commit -m "feat: descripción"`
-4. Push: `git push origin feature/mi-mejora`
-5. Abre un Pull Request
-
-Asegúrate de que pasen `pnpm lint`, `pnpm test` y `pnpm build`.
+- Documentación y skills: [niaka3dayo/agent-skills-vrc-udon](https://github.com/niaka3dayo/agent-skills-vrc-udon)
+- Servidor MCP: [MauDevVR/vrchat-udon-mcp](https://github.com/MauDevVR/vrchat-udon-mcp)
 
 ## Licencia
 
-MIT © MauDevVR
+MIT

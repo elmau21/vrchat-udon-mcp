@@ -21,17 +21,23 @@ export function loadConfig(configPath?: string): AppConfig {
   const defaults = getDefaultConfig(rootDir);
 
   return {
+    repository: {
+      url: raw.repository?.url ?? defaults.repository.url,
+      path: resolve(rootDir, raw.repository?.path ?? defaults.repository.path),
+      branch: raw.repository?.branch ?? defaults.repository.branch,
+    },
     sdkVersion: raw.sdkVersion ?? defaults.sdkVersion,
     language: raw.language ?? defaults.language,
-    knowledgePaths: (raw.knowledgePaths ?? defaults.knowledgePaths).map((p) =>
-      resolve(rootDir, p),
-    ),
-    templatePaths: (raw.templatePaths ?? defaults.templatePaths).map((p) => resolve(rootDir, p)),
+    watch: raw.watch ?? defaults.watch,
     indexPath: resolve(rootDir, raw.indexPath ?? defaults.indexPath),
     search: {
       fuzzy: raw.search?.fuzzy ?? defaults.search.fuzzy,
       headingWeight: raw.search?.headingWeight ?? defaults.search.headingWeight,
+      titleWeight: raw.search?.titleWeight ?? defaults.search.titleWeight,
       exampleWeight: raw.search?.exampleWeight ?? defaults.search.exampleWeight,
+      ruleWeight: raw.search?.ruleWeight ?? defaults.search.ruleWeight,
+      skillWeight: raw.search?.skillWeight ?? defaults.search.skillWeight,
+      cheatsheetWeight: raw.search?.cheatsheetWeight ?? defaults.search.cheatsheetWeight,
       maxResults: raw.search?.maxResults ?? defaults.search.maxResults,
     },
   };
@@ -39,23 +45,28 @@ export function loadConfig(configPath?: string): AppConfig {
 
 function getDefaultConfig(rootDir: string): AppConfig {
   return {
-    sdkVersion: '3.7.0',
+    repository: {
+      url: 'https://github.com/niaka3dayo/agent-skills-vrc-udon',
+      path: resolve(rootDir, 'agent-skills-vrc-udon'),
+      branch: 'main',
+    },
+    sdkVersion: '3.10.4',
     language: 'es',
-    knowledgePaths: [resolve(rootDir, 'src/knowledge'), resolve(rootDir, 'docs')],
-    templatePaths: [resolve(rootDir, 'src/templates')],
+    watch: true,
     indexPath: resolve(rootDir, 'data/indexes'),
     search: {
       fuzzy: 0.2,
-      headingWeight: 2.0,
+      headingWeight: 3.0,
+      titleWeight: 2.5,
       exampleWeight: 1.5,
+      ruleWeight: 2.0,
+      skillWeight: 2.5,
+      cheatsheetWeight: 2.5,
       maxResults: 20,
     },
   };
 }
 
-/**
- * Singleton config instance for the application lifecycle.
- */
 let configInstance: AppConfig | null = null;
 
 export function getConfig(): AppConfig {

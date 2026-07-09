@@ -1,10 +1,22 @@
-import { describe, it, expect } from 'vitest';
-import { ValidationService } from '../validators/index.js';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DocsRepository } from '../repositories/docs-repository.js';
+import { ValidationService } from '../services/validation-service.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const repoPath = join(__dirname, '../../agent-skills-vrc-udon');
 
 describe('ValidationService', () => {
-  const validator = new ValidationService();
+  let validator: ValidationService;
 
-  it('detects unsupported List<T>', () => {
+  beforeAll(() => {
+    const repo = new DocsRepository(repoPath, join(__dirname, '../../data/test-validators'));
+    repo.rebuild();
+    validator = new ValidationService(repo);
+  });
+
+  it('detects unsupported List<T> from repository rules', () => {
     const code = `
 using UdonSharp;
 public class Test : UdonSharpBehaviour {
@@ -12,7 +24,8 @@ public class Test : UdonSharpBehaviour {
 }`;
     const result = validator.validate(code);
     expect(result.valid).toBe(false);
-    expect(result.issues.some((i) => i.message.includes('List'))).toBe(true);
+    expect(result.issues.some((i) => i.message.toLowerCase().includes('list'))).toBe(true);
+    expect(result.issues.some((i) => i.sourcePath.includes('udonsharp'))).toBe(true);
   });
 
   it('detects missing UdonSharpBehaviour', () => {
@@ -22,14 +35,14 @@ public class Test : UdonSharpBehaviour {
     expect(result.issues.some((i) => i.message.includes('UdonSharpBehaviour'))).toBe(true);
   });
 
-  it('detects Coroutine usage', () => {
+  it('detects Coroutine usage from hook rules', () => {
     const code = `
 using UdonSharp;
 public class Test : UdonSharpBehaviour {
     void Start() { StartCoroutine(MyCoroutine()); }
 }`;
     const result = validator.validate(code);
-    expect(result.issues.some((i) => i.message.includes('Coroutine'))).toBe(true);
+    expect(result.issues.some((i) => i.message.toLowerCase().includes('coroutine') || i.message.toLowerCase().includes('startcoroutine'))).toBe(true);
   });
 
   it('passes valid minimal code', () => {
@@ -47,14 +60,18 @@ public class ValidScript : UdonSharpBehaviour
     expect(result.summary.errors).toBe(0);
   });
 
-  it('warns about synced vars without sync mode', () => {
+  it('explains validation rule from repository', () => {
     const code = `
 using UdonSharp;
-using VRC.SDKBase;
 public class Test : UdonSharpBehaviour {
-    [UdonSynced] private bool _state;
+    private List<int> items;
 }`;
     const result = validator.validate(code);
-    expect(result.issues.some((i) => i.message.includes('UdonBehaviourSyncMode'))).toBe(true);
+    const issue = result.issues.find((i) => i.message.toLowerCase().includes('list'));
+    expect(issue).toBeDefined();
+    if (issue) {
+      const explanation = validator.explainValidation(issue.ruleId);
+      expect(explanation.documentation).not.toBeNull();
+    }
   });
 });

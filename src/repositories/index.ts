@@ -1,1 +1,1 @@
-export { KnowledgeRepository, TemplateRepository } from './knowledge-repository.js';
+export { DocsRepository } from './docs-repository.js';

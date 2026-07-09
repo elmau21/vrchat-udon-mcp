@@ -1,63 +1,33 @@
 /**
- * Downloads/fetches VRChat Udon documentation into docs/ folder.
+ * Syncs agent-skills-vrc-udon repository via git clone/pull.
  * Run: pnpm update-docs
  */
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadConfig } from '../src/config/loader.js';
+import { RepositorySync } from '../src/services/repository-sync.js';
+import { DocsRepository } from '../src/repositories/docs-repository.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const docsDir = join(__dirname, '../docs');
-const sources = [
-  {
-    file: 'udonsharp-readme.md',
-    url: 'https://raw.githubusercontent.com/vrchat-community/UdonSharp/master/README.md',
-  },
-  {
-    file: 'creator-docs-udon.md',
-    url: 'https://raw.githubusercontent.com/vrchat-community/creator-docs/main/Docs/docs/worlds/udon/index.md',
-  },
-];
-
-async function fetchDoc(url: string): Promise<string | null> {
-  try {
-    const response = await fetch(url);
-    if (!response.ok) return null;
-    return await response.text();
-  } catch {
-    return null;
-  }
-}
 
 async function main(): Promise<void> {
-  mkdirSync(docsDir, { recursive: true });
+  const config = loadConfig(join(__dirname, '../config.json'));
+  const sync = new RepositorySync(config.repository);
 
-  let fetched = 0;
-  for (const source of sources) {
-    const content = await fetchDoc(source.url);
-    if (content) {
-      writeFileSync(join(docsDir, source.file), content, 'utf-8');
-      console.log(`✓ Fetched: ${source.file}`);
-      fetched++;
-    } else {
-      console.log(`✗ Failed to fetch: ${source.url}`);
-    }
+  console.log(`Syncing ${config.repository.url} → ${config.repository.path}`);
+  const result = sync.sync();
+
+  if (!result.success) {
+    console.error(`✗ ${result.message}`);
+    process.exit(1);
   }
 
-  if (fetched === 0) {
-    const placeholder = join(docsDir, 'README.md');
-    if (!existsSync(placeholder)) {
-      writeFileSync(
-        placeholder,
-        '# VRChat Udon Documentation\n\nRun `pnpm update-docs` with network access to fetch latest docs.\n',
-        'utf-8',
-      );
-      console.log('Created placeholder docs/README.md');
-    }
-  }
+  console.log(`✓ ${result.message}`);
 
-  console.log(`\nDone. Fetched ${fetched}/${sources.length} documents.`);
-  console.log('Run `pnpm build-index` to rebuild search indexes.');
+  const repo = new DocsRepository(config.repository.path, config.indexPath);
+  const documents = repo.rebuild();
+  console.log(`✓ Rebuilt index: ${documents.length} documents`);
+  console.log('Run `pnpm build-index` to verify the search index.');
 }
 
 main().catch(console.error);
