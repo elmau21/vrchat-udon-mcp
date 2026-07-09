@@ -1,0 +1,18 @@
+{
+  "sdkVersion": "3.7.0",
+  "language": "es",
+  "knowledgePaths": [
+    "./src/knowledge",
+    "./docs"
+  ],
+  "templatePaths": [
+    "./src/templates"
+  ],
+  "indexPath": "./data/indexes",
+  "search": {
+    "fuzzy": 0.2,
+    "headingWeight": 2.0,
+    "exampleWeight": 1.5,
+    "maxResults": 20
+  }
+}
